@@ -1,0 +1,29 @@
+name = "alibi-line"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/voice", "/relay", "/done", "/token", "/config", "/health"]
+
+[vars]
+MODEL = "claude-haiku-5-5"
+CALLS_PER_CALLER_PER_DAY = "8"
+CALLS_PER_DAY = "200"
+
+[[durable_objects.bindings]]
+name = "CALLS"
+class_name = "CallSession"
+
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "Ledger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CallSession", "Ledger"]
+
+[observability]
+enabled = true
