@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One-time Twilio setup. Asks for the Auth Token at a hidden prompt and pipes every
 # secret straight into Cloudflare (wrangler secret put). Nothing secret is printed.
-#   bash tools/setup-twilio.sh
+#   bash tools/setup-twilio.sh                 first run: credentials, API key, TwiML App, number
+#   bash tools/setup-twilio.sh --number-only   after upgrading: just get the phone number
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -23,6 +24,7 @@ secret() { printf '%s' "$2" | npx wrangler secret put "$1" >/dev/null 2>&1 && ec
 echo "Checking the token..."
 tw "$API.json" | field friendly_name >/dev/null && echo "  token OK"
 
+if [ "${1:-}" != "--number-only" ]; then
 echo "Storing account credentials in Cloudflare..."
 secret TWILIO_ACCOUNT_SID "$SID"
 secret TWILIO_AUTH_TOKEN "$TOKEN"
@@ -37,6 +39,7 @@ echo "Creating the TwiML App..."
 APP_SID=$(tw -X POST "$API/Applications.json" --data-urlencode "FriendlyName=Alibi Line" --data-urlencode "VoiceUrl=$BASE/voice" --data-urlencode "VoiceMethod=POST" | field sid)
 secret TWILIO_TWIML_APP_SID "$APP_SID"
 
+fi
 echo "Getting a US phone number..."
 EXISTING=$(tw "$API/IncomingPhoneNumbers.json?PageSize=1" | field incoming_phone_numbers.0.phone_number 2>/dev/null || true)
 if [ -n "$EXISTING" ]; then
