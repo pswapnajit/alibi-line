@@ -91,6 +91,12 @@ await ctx.addInitScript(() => {
     mic = ac.createMediaStreamDestination();
     mix = ac.createMediaStreamDestination();
     an = ac.createAnalyser(); an.fftSize = 2048;
+    // A real phone line is never digitally silent: a faint room-noise floor keeps the uplink awake
+    // so the first syllable of each line isn't clipped. It goes to the mic only, not the recording.
+    const nb = ac.createBuffer(1, 48000 * 2, 48000), nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const ns = ac.createBufferSource(), ng = ac.createGain(); ns.buffer = nb; ns.loop = true; ng.gain.value = 0.004;
+    ns.connect(ng); ng.connect(mic); ns.start();
     ac.resume();
   };
   const gum = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);

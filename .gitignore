@@ -7,3 +7,7 @@ video/*.mp4
 video/*.wav
 video/vo/
 video/cc/
+video/*.mp3
+video/*.json
+video/record.log
+video/*.webm

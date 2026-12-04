@@ -37,14 +37,14 @@ def tts(name, text):
     if os.path.exists(out): return out
     body = json.dumps({"model": "gpt-4o-mini-tts", "voice": "cedar", "input": text, "response_format": "wav",
         "instructions": "Warm, natural Indian-English speaker showing a game they built to a friend. Relaxed but brisk, clear, real intonation. Never salesy."}).encode()
-    req = urllib.request.Request("https://api.openai.com/v1/audio/speech", body, {"authorization": f"Bearer {KEY}", "content-type": "application/json"})
-    open(out, "wb").write(urllib.request.urlopen(req).read())
+    subprocess.run(["curl", "-sf", "https://api.openai.com/v1/audio/speech", "-H", f"Authorization: Bearer {KEY}",
+        "-H", "content-type: application/json", "--data-binary", "@-", "-o", out], input=body, check=True)
     return out
 vo = {k: tts(k, t) for k, t in VO.items()}
 
 # ---- call audio, silences --------------------------------------------------------------------
 run("ffmpeg", "-v", "error", "-y", "-i", "raw/call.webm", "-ac", "1", "-ar", "48000", "call.wav")
-rec0 = marks["marks"]["recStart"]          # call.wav t=0 is this video time
+rec0 = marks["marks"]["recStart"]          # roughly the video time of call.wav t=0; refined below
 callA = M["dial"] - 0.3                    # video time where the call region starts
 callB = M["ended"] + 0.8
 def silences(min_d):
@@ -53,12 +53,55 @@ def silences(min_d):
     en = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", log)]
     return list(zip(st, en))
 
+S0 = M["hero"] - 0.4                       # skip the blank page load
+introT = M["hero"] + 0.4
+outroT = M["ended"] + 2.2
+# ---- transcript: Whisper per short chunk of speech (one long file drifts and invents words over silence)
+def speech(min_d=0.6):
+    sil = silences(min_d); total = dur("call.wav"); out = []; at = 0.0
+    for a, b in sil:
+        if a > at: out.append((at, a))
+        at = b
+    if at < total: out.append((at, total))
+    return out
+def transcribe(i, a, b):
+    f = f"cc/chunk{i}.mp3"
+    run("ffmpeg", "-v", "error", "-y", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", "call.wav", "-ar", "16000", "-b:a", "48k", f)
+    out = subprocess.check_output(["curl", "-s", "https://api.openai.com/v1/audio/transcriptions", "-H", f"Authorization: Bearer {KEY}",
+        "-F", f"file=@{f}", "-F", "model=whisper-1", "-F", "language=en", "-F", "response_format=verbose_json"])
+    return [{"start": a + g["start"], "end": min(b, a + g["end"]), "text": g["text"]} for g in json.loads(out)["segments"]]
+def whisper():
+    if os.path.exists("whisper.json"): return json.load(open("whisper.json"))
+    chunks = []
+    for a, b in speech():
+        a, b = max(0, a - 0.15), b + 0.15
+        if chunks and b - chunks[-1][0] < 18 and a - chunks[-1][1] < 2.5: chunks[-1][1] = b
+        else: chunks.append([a, b])
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(6) as ex: parts = list(ex.map(lambda x: transcribe(x[0], *x[1]), enumerate(chunks)))
+    j = {"segments": [g for p in parts for g in p]}; json.dump(j, open("whisper.json", "w"), indent=1); return j
+segs = whisper()["segments"]
+said = marks["said"]
+# The recorder starts a little after recStart: measure it from the detective's own lines.
+def norm(t): return re.sub(r"[^a-z ]", "", t.lower()).strip()
+offs = []
+for x in said:
+    if not x.get("text"): continue
+    hits = [g["start"] for g in segs if norm(g["text"]) == norm(x["text"]) and abs(x["at"] + 0.3 - g["start"]) < 6]
+    if hits: offs.append(min(hits, key=lambda h: abs(x["at"] + 0.3 - h)) - (x["at"] + 0.3))
+offs.sort(); lag = -offs[len(offs) // 2] if offs else 0.0
+print(f"recorder lag {lag:.2f}s from {len(offs)} lines")
+rec0 += lag
+for x in said: x["at"] -= lag            # now in call.wav time
+
 def plan(min_d, keep):
-    cuts = []
+    cuts = [(0.0, S0)]
     for s, e in silences(min_d):
         a, b = rec0 + s + keep / 2, rec0 + e - keep / 2
         a, b = max(a, callA + 0.5), min(b, callB)
         if b - a > 0.15: cuts.append((a, b))
+    E = outroT + dur(vo["outro"]) + 1.2      # end right after the outro narration
+    cuts.append((E, dur(page)))
     total = dur(page) - sum(b - a for a, b in cuts)
     return cuts, total
 for min_d, keep in [(1.0, 0.55), (0.8, 0.45), (0.6, 0.35)]:
@@ -66,8 +109,9 @@ for min_d, keep in [(1.0, 0.55), (0.8, 0.45), (0.6, 0.35)]:
     print(f"silence>{min_d}s keep {keep}s -> {total:.1f}s")
     if total <= LIMIT: break
 keeps = []; at = 0.0
-for a, b in cuts: keeps.append((at, a)); at = b
-keeps.append((at, dur(page)))
+for a, b in cuts:
+    if a > at: keeps.append((at, a))
+    at = b
 def mapt(t):
     """Uncut video time -> cut video time."""
     out = 0.0
@@ -78,38 +122,35 @@ def mapt(t):
     return out
 
 # ---- full-length audio track, aligned to the uncut video -----------------------------------------
-introT = M["hero"] + 0.4
-outroT = M["ended"] + 2.2
 run("ffmpeg", "-v", "error", "-y", "-i", "call.wav", "-i", vo["intro"], "-i", vo["outro"], "-filter_complex",
     f"[0:a]adelay={int(rec0*1000)}:all=1,highpass=f=70[c];[1:a]adelay={int(introT*1000)}:all=1[i];[2:a]adelay={int(outroT*1000)}:all=1[o];"
     f"[c][i][o]amix=inputs=3:normalize=0:duration=longest,apad=whole_dur={dur(page):.2f},loudnorm=I=-16:TP=-1.5[a]",
     "-map", "[a]", "-ar", "48000", "full.wav")
 
 # ---- captions ---------------------------------------------------------------------------------------
-def whisper():
-    if os.path.exists("whisper.json"): return json.load(open("whisper.json"))
-    run("ffmpeg", "-v", "error", "-y", "-i", "call.wav", "-ar", "16000", "-b:a", "48k", "call16.mp3")
-    out = subprocess.check_output(["curl", "-s", "https://api.openai.com/v1/audio/transcriptions", "-H", f"Authorization: Bearer {KEY}",
-        "-F", "file=@call16.mp3", "-F", "model=whisper-1", "-F", "response_format=verbose_json", "-F", "timestamp_granularities[]=segment"])
-    j = json.loads(out); json.dump(j, open("whisper.json", "w"), indent=1); return j
-segs = whisper()["segments"]
-said = marks["said"]
-replies = [e for e in events if e.get("event") == "reply"]
+replies = [e for e in events if e.get("event") == "reply"] + [
+    {"speaker": "sergeant", "text": "Sergeant here. You're formally accusing them? You only get one shot. Say yes to make the arrest, or no to keep digging."},
+    {"speaker": "sergeant", "text": "Case closed, detective. minutes, start to finish. That was case number. Call back any time; there's always another one. Night desk signing off."}]
 def words(s): return set(re.findall(r"[a-z']+", s.lower()))
-cues = []; last = "sergeant"
+cues = []; last = "sergeant"; used = set(); prev = None
 for sg in segs:
     a, b, text = sg["start"], sg["end"], sg["text"].strip()
     if not text: continue
-    det = next((x for x in said if x.get("text") and a < x["at"] + x["dur"] + 0.3 and b > x["at"] - 0.3), None)
-    if det:
-        who, text = "Detective (scripted test caller)", det["text"]
-        if any(c[2] == text for c in cues): continue
+    det = next((i for i, x in enumerate(said) if x.get("text") and norm(text) and norm(text) in norm(x["text"]) and abs(a - x["at"] - 0.3) < 1.5), None)
+    if det is not None:
+        if det in used: continue
+        used.add(det); who, text = "Detective (scripted test caller)", said[det]["text"]
     else:
+        if text == prev: continue                 # Whisper repeating itself
+        prev = text
         w = words(text); best, sc = None, 0.0
+        if a < said[0]["at"]:                     # the briefing, before the first key press
+            cues.append((rec0 + a, rec0 + b, text, names["sergeant"])); continue
         for r in replies:
-            k = len(w & words(r["text"])) / max(1, len(w))
+            k = len(w & words(r["text"])) / max(1, len(w)) + (0.2 if r["speaker"] == last else 0)
             if k > sc: best, sc = r, k
-        if best and sc >= 0.5: last = best["speaker"]
+        if best and sc >= 0.6: last = best["speaker"]
+        elif len(w) <= 2: continue                # a stray word Whisper made up over silence
         who = names.get(last, last)
     cues.append((rec0 + a, rec0 + b, text, who))
 vo_cues = []
@@ -148,7 +189,7 @@ for i, (a, b) in enumerate(keeps):
     fc += f"[0:v]trim={a:.3f}:{b:.3f},setpts=PTS-STARTPTS[v{i}];[1:a]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS[a{i}];"
 fc += "".join(f"[v{i}][a{i}]" for i in range(len(keeps))) + f"concat=n={len(keeps)}:v=1:a=1[vc][ac];"
 prev = "vc"; inputs = ["-i", page, "-i", "full.wav", "-i", "cc/badge.png"]
-fc += f"[{prev}][2:v]overlay=24:84:enable='between(t,{mapt(callA)+0.5:.2f},{mapt(callB):.2f})'[vb];"; prev = "vb"
+fc += f"[{prev}][2:v]overlay=W-w-40:84:enable='between(t,{mapt(callA)+0.5:.2f},{mapt(callB):.2f})'[vb];"; prev = "vb"
 for i, (a, b, t, who) in enumerate(allc):
     inputs += ["-i", f"cc/{i}.png"]
     fc += f"[{prev}][{i+3}:v]overlay=(W-w)/2:H-h-30:enable='between(t,{a:.2f},{b:.2f})'[c{i}];"; prev = f"c{i}"
