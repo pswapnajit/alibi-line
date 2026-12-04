@@ -128,10 +128,11 @@ const NAMES: Record<Gender, Array<[string, string]>> = {
   m: [["Felix", "Marlow"], ["Victor", "Crane"], ["Tomas", "Reyes"], ["Arthur", "Bell"], ["Rohan", "Mehta"], ["Oskar", "Lind"], ["Desmond", "Fry"], ["Jasper", "Wolfe"]],
 };
 
-// Google Chirp 3 HD voices exist for every English locale used below.
+// Only the Chirp 3 HD voices Twilio supports in every locale used below (en-US, en-GB, en-AU, en-IN).
+// Others (Despina, Callirrhoe, Iapetus, Algenib…) are accepted by ConversationRelay but play as silence.
 const VOICES: Record<Gender, string[]> = {
-  f: ["Kore", "Aoede", "Leda", "Zephyr", "Despina", "Callirrhoe"],
-  m: ["Charon", "Fenrir", "Orus", "Puck", "Iapetus", "Algenib"],
+  f: ["Kore", "Aoede", "Leda", "Zephyr"],
+  m: ["Charon", "Fenrir", "Orus", "Puck"],
 };
 
 const SUSPECT_LOCALES = ["en-GB", "en-AU", "en-IN"];

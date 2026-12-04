@@ -2,3 +2,8 @@ node_modules/
 .dev.vars
 .wrangler/
 .env
+video/raw/
+video/*.mp4
+video/*.wav
+video/vo/
+video/cc/
