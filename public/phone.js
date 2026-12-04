@@ -3,6 +3,8 @@
   const $ = (id) => document.getElementById(id);
   const dial = $("dial"), hang = $("hang"), status = $("status"), keys = $("keys"), number = $("number");
   let device = null, call = null;
+  const caseNo = $("case-no");
+  if (caseNo) caseNo.textContent = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
   const say = (t) => (status.textContent = t);
 
   fetch("/config").then((r) => r.json()).then((cfg) => {

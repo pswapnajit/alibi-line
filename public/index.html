@@ -5,64 +5,151 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alibi Line: a murder-mystery hotline you solve by phone</title>
 <meta name="description" content="Call the night desk. Three suspects, three voices, one lie. Interrogate them by voice and catch the alibi that doesn't hold.">
-<style>
-  :root { --ink:#f2ead8; --dim:#a89f8c; --bg:#0e0d0b; --card:#17150f; --line:#2c281e; --accent:#e8b04a; --red:#c8553d; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 Georgia, "Times New Roman", serif; }
-  main { max-width:720px; margin:0 auto; padding:56px 22px 80px; }
-  .stamp { display:inline-block; border:2px solid var(--red); color:var(--red); padding:2px 10px; font:700 12px/1.6 ui-monospace, Menlo, monospace; letter-spacing:.18em; transform:rotate(-2deg); }
-  h1 { font-size:clamp(40px,8vw,64px); line-height:1; margin:18px 0 10px; letter-spacing:-.01em; }
-  .lede { color:var(--dim); font-size:19px; margin:0 0 34px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:26px; margin:0 0 22px; }
-  .call { display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
-  .number { font:600 clamp(26px,5vw,34px)/1.2 ui-monospace, Menlo, monospace; color:var(--accent); text-decoration:none; }
-  button { font:600 16px/1 ui-sans-serif, system-ui, sans-serif; border:0; border-radius:999px; padding:15px 24px; cursor:pointer; background:var(--accent); color:#1a1408; }
-  button.hang { background:var(--red); color:#fff; }
-  button:disabled { opacity:.5; cursor:default; }
-  .status { font:14px/1.4 ui-monospace, Menlo, monospace; color:var(--dim); min-height:1.4em; margin-top:14px; }
-  .keys { display:none; grid-template-columns:repeat(3,64px); gap:8px; margin-top:16px; }
-  .keys.on { display:grid; }
-  .keys button { background:#262217; color:var(--ink); border-radius:8px; padding:14px 0; font-family:ui-monospace, Menlo, monospace; }
-  h2 { font-size:15px; font-family:ui-monospace, Menlo, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin:0 0 12px; }
-  ol, ul { margin:0; padding-left:22px; }
-  li { margin:6px 0; }
-  .muted { color:var(--dim); font-size:15px; }
-  kbd { font-family:ui-monospace, Menlo, monospace; background:#262217; border-radius:4px; padding:1px 6px; }
-  footer { margin-top:40px; color:var(--dim); font-size:14px; }
-  a { color:var(--accent); }
-</style>
+<meta name="theme-color" content="#f1f7c8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<main>
-  <span class="stamp">NIGHT DESK · OPEN</span>
-  <h1>Alibi Line</h1>
-  <p class="lede">A theft. Three suspects, each in their own voice. One of them is lying about where they were. Call in, question them out loud, and catch the alibi that doesn't hold.</p>
+<header class="topbar">
+  <div class="wrap">
+    <a class="wordmark" href="#top">Alibi Line<small>night desk</small></a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#play">How to play</a>
+      <a href="#scenes">The scenes</a>
+      <a href="#keys">Keys</a>
+      <a href="#inside">Inside</a>
+      <a class="btn small" href="#top">Call the desk</a>
+    </nav>
+  </div>
+</header>
 
-  <div class="card">
-    <div class="call">
-      <a class="number" id="number" href="#" hidden></a>
-      <button id="dial">Call from your browser</button>
-      <button id="hang" class="hang" hidden>Hang up</button>
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-copy">
+        <p class="stamp">Night desk · open</p>
+        <h1>Catch the lie <span>by ear.</span></h1>
+        <p class="lede">A theft. Three suspects, each in their own voice. One of them is lying about where they were. Call in, question them out loud, and catch the alibi that doesn't hold.</p>
+
+        <div class="phone-card" aria-labelledby="call-heading">
+          <p class="tab" id="call-heading">Case file · <span id="case-no">tonight</span></p>
+          <div class="call">
+            <a class="number" id="number" href="#" hidden></a>
+            <button class="btn" id="dial">Call from your browser</button>
+            <button class="btn hang" id="hang" hidden>Hang up</button>
+          </div>
+          <p class="status" id="status" role="status">Needs a microphone. Headphones help.</p>
+          <div class="keys" id="keys" aria-label="Phone keypad"></div>
+        </div>
+        <p class="hero-note">Free to play · a new case every call · a few minutes a case</p>
+      </div>
+      <div class="hero-art">
+        <div class="sunburst" aria-hidden="true"></div>
+        <img src="/art/hero.svg" alt="Three suspects talking on a rotary phone line; one alibi is scribbled out" width="540" height="400">
+      </div>
     </div>
-    <div class="status" id="status">Needs a microphone. Headphones help.</div>
-    <div class="keys" id="keys"></div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span>New case every call</span><span>Three suspects</span><span>One lie</span><span>Talk over them</span><span>One accusation</span><span>Make it count</span>
+      <span>New case every call</span><span>Three suspects</span><span>One lie</span><span>Talk over them</span><span>One accusation</span><span>Make it count</span>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>How to play</h2>
-    <ol>
-      <li>The desk sergeant briefs you on the case and the three suspects.</li>
-      <li>Ask for anyone by name: <em>"Put the curator on."</em> Each suspect has their own voice and only knows what they saw.</li>
-      <li>Talk over them whenever you like. They'll notice.</li>
-      <li>When you're sure, say <em>"I accuse…"</em>. You get one accusation.</li>
-    </ol>
-    <p class="muted" style="margin-top:14px">Keys: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> call a suspect, <kbd>0</kbd> the sergeant, <kbd>*</kbd> repeats the case, <kbd>#</kbd> gives a hint. Every call is a new case.</p>
-  </div>
+  <section class="section" id="play" aria-labelledby="play-heading">
+    <div class="wrap">
+      <p class="eyebrow">How to play</p>
+      <h2 id="play-heading">Four steps. One phone call.</h2>
+      <ol class="steps">
+        <li class="file">
+          <img src="/art/step_call.svg" alt="" width="96" height="96">
+          <h3>Ring the desk</h3>
+          <p>The sergeant reads you the case: what was taken, where, and who was around.</p>
+        </li>
+        <li class="file">
+          <img src="/art/step_voices.svg" alt="" width="96" height="96">
+          <h3>Ask for anyone</h3>
+          <p><em>"Put the curator on."</em> Each suspect has their own voice and only knows what they saw.</p>
+        </li>
+        <li class="file">
+          <img src="/art/step_interrupt.svg" alt="" width="96" height="96">
+          <h3>Cut in</h3>
+          <p>Talk over them whenever you like. They stop mid-sentence, and they'll notice you did.</p>
+        </li>
+        <li class="file">
+          <img src="/art/step_accuse.svg" alt="" width="96" height="96">
+          <h3>Accuse</h3>
+          <p>Say <em>"I accuse…"</em> and confirm. You get one shot. The sergeant tells you if it holds.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
 
-  <footer>
-    Built on Twilio ConversationRelay and Claude. Open source: <a href="https://github.com/pswapnajit/alibi-line">github.com/pswapnajit/alibi-line</a>.
-  </footer>
+  <section class="section scenes-band" id="scenes" aria-labelledby="scenes-heading">
+    <div class="wrap">
+      <p class="eyebrow">Tonight's possible scenes</p>
+      <h2 id="scenes-heading">Six places. Ten jobs. Endless suspects.</h2>
+      <p class="lede">Every call deals a fresh case from a seed: the setting, who was there, what they saw, and who's lying.</p>
+      <ul class="tickets">
+        <li><b>The Halvorsen Lodge</b><span>a mountain hotel snowed in for the night</span></li>
+        <li><b>The Silver Meridian</b><span>an overnight sleeper train crawling through a storm</span></li>
+        <li><b>The Marigold</b><span>a basement jazz club on a rainy Saturday</span></li>
+        <li><b>The Kestrel Museum</b><span>a late-night fundraising gala among the fossils</span></li>
+        <li><b>Gull Island Light</b><span>a lighthouse fundraiser cut off by the tide</span></li>
+        <li><b>Starlight Studios</b><span>a wrap party for a monsoon musical</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="keys" aria-labelledby="keys-heading">
+    <div class="wrap keys-grid">
+      <div>
+        <p class="eyebrow">Phone keys</p>
+        <h2 id="keys-heading">Rather press than talk?</h2>
+        <p class="lede">The keypad works on a real phone and in the browser.</p>
+      </div>
+      <dl class="legend">
+        <div><dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dt><dd>call a suspect to the phone</dd></div>
+        <div><dt><kbd>0</kbd></dt><dd>back to the sergeant</dd></div>
+        <div><dt><kbd>*</kbd></dt><dd>hear the case again</dd></div>
+        <div><dt><kbd>#</kbd></dt><dd>the sergeant's next hint</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section" id="inside" aria-labelledby="inside-heading">
+    <div class="wrap">
+      <p class="eyebrow">Inside the line</p>
+      <h2 id="inside-heading">How a lie gets caught.</h2>
+      <div class="inside">
+        <div class="file note">
+          <h3>The liar doesn't know what they don't know</h3>
+          <p>Each character's prompt holds only what that character saw. The culprit never learns about the blackout in the room they claim they were in, so they can't fake it.</p>
+        </div>
+        <div class="file note">
+          <h3>Four voices on one call</h3>
+          <p>Twilio ConversationRelay gives the sergeant and each suspect their own Google Chirp 3 HD voice, with Deepgram listening and barge-in on.</p>
+        </div>
+        <div class="file note">
+          <h3>The server is the judge</h3>
+          <p>Claude plays the characters, but whether an accusation holds is decided in code. A wrong guess gets the real story.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
+
+<footer class="footer">
+  <div class="wrap">
+    <a class="wordmark" href="#top">Alibi Line</a>
+    <p>Built on Twilio ConversationRelay, Claude and Cloudflare Workers for the Twilio Voice AI Challenge. Every case is fiction.</p>
+    <nav aria-label="Footer"><a href="https://github.com/pswapnajit/alibi-line">GitHub</a></nav>
+  </div>
+</footer>
 <script src="/vendor/twilio.min.js"></script>
 <script src="/phone.js"></script>
 </body>

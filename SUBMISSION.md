@@ -4,7 +4,7 @@
 **Name:** Alibi Line
 **Tagline:** Call the night desk. Three suspects, three voices, one lie. Catch it by ear.
 
-**Try it:** call `PHONE_NUMBER_TBD` (US), or press *Call from your browser* at https://alibi-line.alibi-line.workers.dev
+**Try it:** call `+1 510 270 6729` (US), or press *Call from your browser* at https://alibi-line.alibi-line.workers.dev
 **Code:** https://github.com/pswapnajit/alibi-line (MIT)
 **Video:** `YOUTUBE_TBD`
 
