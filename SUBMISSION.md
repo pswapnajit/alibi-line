@@ -6,7 +6,7 @@
 
 **Try it:** call `+1 510 270 6729` (US), or press *Call from your browser* at https://alibi-line.alibi-line.workers.dev
 **Code:** https://github.com/pswapnajit/alibi-line (MIT)
-**Video:** `YOUTUBE_TBD`
+**Video:** `https://youtu.be/aY7lSEltklI`
 
 ---
 
