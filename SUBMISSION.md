@@ -44,13 +44,15 @@ Every call deals a fresh case from a seed: 6 settings, 10 jobs, and shuffled nam
 
 - **Thinking ate the reply.** The model's default adaptive thinking spent the token budget before a word was spoken, so replies came back empty or cut off. Turning thinking off for the phone path fixed both empty replies and latency (first token ≈ 0.7 s).
 - **The culprit wouldn't confess.** The "never confess" rule kept working after the arrest. A confirmed arrest now switches to a separate confession prompt. If that ever comes back empty, the server writes a confession from the case file, in the culprit's voice.
+- **Some suspects were silent.** ConversationRelay accepts any Chirp 3 HD voice name, but only some exist in every English locale. The rest play as silence, with no error. Suspects now draw only from voices that exist in en-US, en-GB, en-AU and en-IN, and a test checks every seed.
+- **The nudge talked over the caller.** The 20-second silence timer started when the text was sent, not when the voice finished reading it, so after a long answer "Detective? Still with me?" could cut in just as the caller spoke, and their line was lost. The timer now starts from when the line finishes playing.
 - **Stage directions.** Models love `*sighs*`. The parser drops asides like that but keeps short emphasis like `*really*`, because a TTS voice reading "asterisk sighs asterisk" breaks the spell.
 
 ## Accomplishments that we're proud of
 
 - A full detective case in about five minutes on an ordinary phone call, with no app and no screen.
 - The solution never depends on a model keeping a secret.
-- 19 automated tests: case invariants across 2,000 seeds, knowledge hiding, the streaming tag parser, signature validation against Twilio's documented test vector, and whole-call flows with a fake model.
+- 21 automated tests: case invariants and supported voices across 2,000 seeds, knowledge hiding, the streaming tag parser, signature validation against Twilio's documented test vector, and whole-call flows with a fake model.
 
 ## What we learned
 
