@@ -165,3 +165,17 @@ test("if the model gives an empty confession, the server confesses in the culpri
   assert.ok(!/\byou\b|\byour\b/.test(confession.split("Why?")[1]), "motive is in the first person");
   assert.equal(JSON.parse((sent.find((m) => m.type === "end") as any).handoffData).outcome, "solved");
 });
+
+test("the silence nudge counts from when the last line finishes playing, not from when it was sent", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const long = "I was in the library the whole evening, reading by the fire, and nobody came in or out. ".repeat(4); // ~22 s of speech
+  const { s, sent } = setup(() => long);
+  await s.handle(JSON.stringify({ type: "setup", callSid: "CA9", customParameters: { seed: "7" } }));
+  await s.handle(JSON.stringify({ type: "prompt", voicePrompt: "Where were you?", last: true }));
+  const nudged = () => sent.some((m) => m.type === "text" && /Still with me/.test((m as any).token));
+  t.mock.timers.tick(21_000); // 20 s after the reply was sent, but it is still being spoken
+  assert.equal(nudged(), false, "nudged while the character was still talking");
+  t.mock.timers.tick(25_000); // ~21 s after the reply finished playing
+  assert.equal(nudged(), true, "never nudged after a real silence");
+  s.dispose();
+});

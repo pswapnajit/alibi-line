@@ -41,6 +41,8 @@ const YES = /\b(yes|yeah|yep|yup|correct|absolutely|definitely|do it|arrest|i'?m
 const NO = /\b(no|nope|not|wait|hold on|don'?t|cancel)\b/i;
 
 const NUDGE_AFTER_MS = 20_000;
+// Rough speaking rate, used to tell when a line we sent has finished playing.
+const CHARS_PER_SEC = 15;
 const WRAP_UP_AT_MS = 9 * 60_000;
 const HARD_STOP_AT_MS = 12 * 60_000;
 
@@ -55,6 +57,8 @@ export class Session {
   private startedAt = 0;
   private nudges = 0;
   private nudgeTimer: ReturnType<typeof setTimeout> | null = null;
+  // When the text we've sent should finish playing; silence is counted from here, not from when it was sent.
+  private talkUntil = 0;
   private wrapTimer: ReturnType<typeof setTimeout> | null = null;
   private stopTimer: ReturnType<typeof setTimeout> | null = null;
   finished = false;
@@ -67,7 +71,10 @@ export class Session {
 
   constructor(env: SessionEnv, send: (m: Outbound) => void) {
     this.env = env;
-    this.send = send;
+    this.send = (m) => {
+      if (m.type === "text" && m.token) this.talkUntil = Math.max(this.now(), this.talkUntil) + (m.token.length / CHARS_PER_SEC) * 1000;
+      send(m);
+    };
   }
 
   private now() {
@@ -112,6 +119,7 @@ export class Session {
       { role: "user", content: "(The detective's call has just connected.)" },
       { role: "assistant", content: welcomeGreeting(this.c) },
     ]);
+    this.talkUntil = this.now() + (welcomeGreeting(this.c).length / CHARS_PER_SEC) * 1000;
     this.wrapTimer = later(() => this.wrapUp(), WRAP_UP_AT_MS);
     this.stopTimer = later(() => this.finish("timeout"), HARD_STOP_AT_MS);
     this.armNudge();
@@ -123,6 +131,7 @@ export class Session {
   async onPrompt(text: string) {
     if (this.finished || !this.c) return;
     this.nudges = 0;
+    this.talkUntil = this.now(); // the caller spoke, so nothing of ours is still playing
     this.clearNudge();
     await this.stopGenerating();
     const clean = text.trim();
@@ -143,6 +152,7 @@ export class Session {
 
   async onInterrupt(heard: string) {
     if (this.finished || !this.c) return;
+    this.talkUntil = this.now(); // playback stopped when the caller cut in
     await this.stopGenerating();
     const h = this.history(this.speaker);
     truncateAtInterrupt(h, heard);
@@ -365,11 +375,14 @@ export class Session {
 
   // ---------- silence and the end of the call ----------
 
-  private armNudge() {
+  private armNudge(delay = NUDGE_AFTER_MS) {
     this.clearNudge();
     if (this.finished) return;
     this.nudgeTimer = later(() => {
       if (this.finished) return;
+      // Still talking (a long reply streamed after the timer was armed)? Count silence from the end of it.
+      const left = this.talkUntil + NUDGE_AFTER_MS - this.now();
+      if (left > 250) return void this.armNudge(left);
       this.nudges++;
       if (this.nudges >= 3) return void this.finish("hangup", 0);
       const line =
@@ -378,7 +391,7 @@ export class Session {
           : "Line's gone quiet, detective. Say a name, press a number to call a suspect in, or hash for a hint.";
       this.send({ type: "text", token: line, last: true, lang: this.langFor(this.speaker) });
       this.armNudge();
-    }, NUDGE_AFTER_MS);
+    }, delay);
   }
 
   private clearNudge() {

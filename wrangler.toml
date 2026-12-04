@@ -10,7 +10,7 @@ run_worker_first = ["/voice", "/relay", "/done", "/token", "/config", "/health"]
 
 [vars]
 MODEL = "claude-haiku-5-5"
-CALLS_PER_CALLER_PER_DAY = "8"
+CALLS_PER_CALLER_PER_DAY = "15"
 CALLS_PER_DAY = "200"
 
 [[durable_objects.bindings]]
