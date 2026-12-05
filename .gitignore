@@ -11,3 +11,5 @@ video/*.mp3
 video/*.json
 video/record.log
 video/*.webm
+video/gallery_*.jpg
+video/thumb.png
